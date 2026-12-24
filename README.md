@@ -376,6 +376,14 @@ SOFTWARE.
 
 ---
 
+## 👥 Team Members (Team No: 286)
+
+- **Balamurugan P** — Register No: `212224040044` (Dept. of CSE)
+- **Sibhiraaj R** — Register No: `212224230268` (Dept. of AI & DS)
+- **Mentor / Guide**: **Dr. Anitha Julian, M.E., Ph.D.**, Professor, Dept. of CSE, Saveetha Engineering College
+
+---
+
 ## 🙏 Acknowledgments
 
 - **Saveetha Engineering College** - Department of Computer Science & Engineering
@@ -399,7 +407,7 @@ SOFTWARE.
 
 ```bibtex
 @software{groundwater_prediction_2026,
-  author = {Balamurugan B},
+  author = {Balamurugan P and Sibhiraaj R},
   title = {Groundwater Level Prediction \& Criticality Mapping System for Tamil Nadu},
   year = {2026},
   institution = {Saveetha Engineering College},

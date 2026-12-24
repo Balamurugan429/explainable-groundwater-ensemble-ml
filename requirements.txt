@@ -1,0 +1,28 @@
+# Core Data Science & ML Libraries
+pandas>=2.0.0
+numpy>=1.24.0
+scikit-learn>=1.3.0
+xgboost>=2.0.0
+
+# Visualization Libraries
+plotly>=5.17.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Explainable AI
+shap>=0.42.0
+
+# Web Application Framework
+streamlit>=1.28.0
+
+# Utility Libraries
+pathlib2>=2.3.7; python_version < '3.4'
+
+# Optional: For enhanced functionality
+openpyxl>=3.1.0  # Excel file support
+pillow>=10.0.0   # Image processing
+scipy>=1.11.0    # Scientific computing
+
+# Testing Framework
+pytest>=7.4.0    # Unit testing
+pytest-cov>=4.1.0  # Test coverage

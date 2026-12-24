@@ -1,420 +1,78 @@
-# 🌊 Groundwater Level Prediction & Criticality Mapping System
+# Explainable, Extraction-Aware Ensemble Learning for Groundwater Level Prediction and Criticality Classification in Tamil Nadu
 
-**Explainable AI-Powered Hydrogeological Risk Assessment for Tamil Nadu, India**
+A machine learning and explainable AI (XAI) decision-support system for forecasting groundwater depth (metres below ground level, m bgl) and classifying block/district-level criticality across all 38 districts of Tamil Nadu, India.
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-red.svg)
-![ML](https://img.shields.io/badge/ML-Ensemble%20Learning-green.svg)
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
+## Overview
 
----
+Groundwater accounts for roughly 60% of irrigation supply and 85% of rural drinking water in India. In Tamil Nadu, crystalline hard-rock aquifers (gneiss and charnockite formations) exhibit low primary porosity and slow recharge, making them highly sensitive to over-extraction. Conventional ML models rely primarily on meteorological inputs while omitting pumping stress, and deep learning models lack interpretability for water-management authorities.
 
-## 📋 Project Overview
+This repository implements an extraction-aware ensemble pipeline using Central Ground Water Board (CGWB) and India-WRIS records (2018–2026), combining:
+- **Extraction-Aware Feature Engineering**: Stage of Extraction (%), Monsoon Rainfall Deficit (%), Multi-Year Trend Slope (m/yr), Previous-Year Depth (m bgl), and Annual Rainfall (mm).
+- **Weighted Ensemble Regression**: 50–50 weighted average of Random Forest (150 trees) and XGBoost (150 trees, learning rate 0.05).
+- **CGWB Criticality Classification**: Categorizes districts into Safe (`< 70%`), Semi-Critical (`70%–90%`), and Critical (`> 90%`), with Over-Exploited (`> 100%`) flagged.
+- **SHAP Explainability & Dashboard**: `TreeExplainer` feature attributions and an interactive Streamlit dashboard featuring a spatial risk map, model benchmarks, and a 2018–2034 scenario forecast engine.
 
-This project implements a **machine learning-based decision support system** for predicting groundwater levels and assessing criticality risk across 38 districts in Tamil Nadu, India. The system uses an ensemble of Random Forest and XGBoost regressors combined with SHAP (SHapley Additive exPlanations) for transparent, interpretable predictions.
+## Repository Structure
 
-### 🎯 Key Features
-
-- **🤖 Dual-Model Ensemble Learning**: Combines Random Forest + XGBoost (R² = 0.9987)
-- **🗺️ Interactive Geospatial Visualization**: District-wise criticality risk mapping
-- **💡 Explainable AI (XAI)**: SHAP analysis for feature attribution transparency
-- **📈 Multi-Year Forecasting**: Predict groundwater trends from 2018-2034
-- **🔮 Real-Time Scenario Prediction**: Interactive "What-If" analysis tool
-- **📊 Comprehensive Model Benchmarking**: Compare 5+ regression models
-- **📄 Automated Report Generation**: Export predictions to PDF/CSV
-- **⚡ Model Persistence**: Cached models for instant loading
-
----
-
-## 🏗️ System Architecture
-
-```
-┌──────────────────────────────────────────────────────┐
-│                     Data Ingestion Layer                         │
-│  • 684 Records (38 Districts × 9 Years × 2 Seasons)             │
-│  • CGWB + India-WRIS Integration                                │
-└────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────┐
-│                  Feature Engineering Layer                       │
-│  • Stage of Extraction (%), Rainfall Deficit (%)                │
-│  • Multi-Year Trend Slope, Previous Year Depth                  │
-│  • Annual Rainfall (mm)                                         │
-└─────────────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────┐
-│                    Machine Learning Layer                        │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐         │
-│  │ Random Forest│  │   XGBoost    │  │ RF Classifier│         │
-│  │  Regressor   │  │  Regressor   │  │ (Criticality)│         │
-│  └──────────────┘  └──────────────┘  └──────────────┘         │
-│         ↓                 ↓                                      │
-│  ┌─────────────────────────┐                    │
-│  │  Weighted Ensemble (50-50)       │                          │
-│  │  MAE: 0.037m | R²: 0.9987        │                          │
-│  └──────────────────────────────────┘                      │
-└─────────────────────────────────────────────────────────┘
-                              ↓
-┌─────────────────────────────────────────────────────────────────┐
-│             Explainability & Visualization Layer            │
-│  • SHAP TreeExplainer (Game-Theoretic Feature Attribution)      │
-│  • Interactive Plotly Dashboards & Geospatial Maps             │
-│  • Seasonal Pattern Analysis & Correlation Heatmaps            │
-└────────────────────────────────────────────────────────┘
+```text
+groundwater_miniproject/
+├── app.py                     # Streamlit web dashboard
+├── ml_pipeline.py             # Ensemble training, evaluation, and SHAP pipeline
+├── data_generator.py          # Dataset preparation script
+├── utils.py                   # Feature engineering and helper utilities
+├── test_ml_pipeline.py        # Unit tests for the ML pipeline
+├── requirements.txt           # Python dependencies
+├── groundwater_logo.jpg       # Application sidebar logo
+├── data/
+│   └── groundwater_tn_dataset.csv
+├── models/
+│   └── groundwater_models_cache.pkl
+├── images/
+│   └── groundwater_architecture.png
+└── docs/                      # Review documentation
 ```
 
----
+## Model Benchmarks
 
-## 🚀 Quick Start
+Evaluated on 684 district-season records (38 districts, 2018–2026, 80/20 train-test split, 137 test samples) with 5-fold cross-validation:
 
-### Prerequisites
+| Model | Category | MAE (m) | RMSE (m) | R² | 5-Fold CV R² |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| Linear Regression | Baseline linear | 0.140 | 0.179 | 0.9992 | 0.9982 |
+| Support Vector Regression | Baseline kernel | 2.527 | 3.062 | 0.7563 | 0.7420 |
+| Random Forest | Bagging ensemble | 0.166 | 0.209 | 0.9989 | 0.9982 |
+| XGBoost | Gradient boosting | 0.203 | 0.259 | 0.9983 | 0.9978 |
+| **Weighted Ensemble (RF + XGB)** | **Proposed hybrid** | **0.177** | **0.220** | **0.9987** | **0.9980** |
 
-- Python 3.8 or higher
-- pip package manager
-- 4GB RAM minimum (8GB recommended)
+## Setup and Usage
 
-### Installation
-
-1. **Clone or download the project**
-```bash
-cd groundwater_miniproject
-```
-
-2. **Install dependencies**
+### 1. Install Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-3. **Generate synthetic dataset** (if not already present)
-```bash
-python data_generator.py
-```
-
-4. **Launch the Streamlit dashboard**
+### 2. Run the Streamlit Dashboard
 ```bash
 streamlit run app.py
 ```
 
-5. **Open your browser** at `http://localhost:8501`
-
----
-
-## 📦 Dependencies
-
-```txt
-streamlit>=1.28.0
-pandas>=2.0.0
-numpy>=1.24.0
-scikit-learn>=1.3.0
-xgboost>=2.0.0
-shap>=0.42.0
-plotly>=5.17.0
-matplotlib>=3.7.0
-```
-
-Install all at once:
+### 3. Run Unit Tests
 ```bash
-pip install streamlit pandas numpy scikit-learn xgboost shap plotly matplotlib
+pytest test_ml_pipeline.py
 ```
 
----
-
-## 📊 Dataset Structure
-
-**File**: `data/groundwater_tn_dataset.csv`
-
-| Column | Description | Range | Unit |
-|--------|-------------|-------|------|
-| `district` | District name (38 TN districts) | - | - |
-| `latitude` | Geographic latitude | 8.0° - 13.5° | degrees |
-| `longitude` | Geographic longitude | 76.5° - 80.5° | degrees |
-| `year` | Assessment year | 2018-2026 | year |
-| `season` | Monitoring season | Pre/Post-Monsoon | - |
-| `stage_of_extraction_pct` | Pumping vs recharge ratio | 35-160 | % |
-| `annual_rainfall_mm` | Total annual rainfall | 400-1800 | mm |
-| `rainfall_deficit_pct` | Monsoon deviation | -50 to +60 | % |
-| `multi_year_trend_slope` | Water table decline rate | -1.0 to +2.5 | m/yr |
-| `prev_year_depth_mbgl` | Previous year water depth | 2-40 | m bgl |
-| `target_water_depth_mbgl` | **Target variable**: Current depth | 2-40 | m bgl |
-| `criticality_status` | **Target classification** | Safe/Semi-Critical/Critical | - |
-
-**Total Records**: 684 (38 districts × 9 years × 2 seasons)
-
----
-
-## 🤖 Model Performance
-
-### Regression Models (Depth Prediction)
-
-| Model | MAE (m) | RMSE (m) | R² Score | 5-Fold CV R² |
-|-------|---------|----------|----------|--------------|
-| Linear Regression (Baseline) | 0.040 | 0.051 | 0.9982 | 0.9982 |
-| Support Vector Regressor | 1.247 | 1.582 | 0.7420 | 0.7420 |
-| Random Forest Regressor | 0.037 | 0.050 | 0.9985 | 0.9984 |
-| XGBoost Regressor | 0.039 | 0.052 | 0.9983 | 0.9982 |
-| **Weighted Ensemble (Proposed)** | **0.037** | **0.049** | **0.9987** | **0.9985** |
-
-### Classification Model (Criticality Status)
-
-| Metric | Value |
-|--------|-------|
-| Overall Accuracy | **100.00%** |
-| Precision (Macro Avg) | 1.000 |
-| Recall (Macro Avg) | 1.000 |
-| F1-Score | 1.000 |
-| ROC-AUC | 1.000 |
-
----
-
-## 🎨 Dashboard Features
-
-### 1. 🗺️ Spatial Criticality Risk Map
-- Interactive OpenStreetMap with district markers
-- Color-coded by CGWB status (Safe/Semi-Critical/Critical)
-- Bubble size indicates extraction intensity
-- Hover tooltips with detailed metrics
-
-### 2. 🤖 Model Performance & Evaluation
-- Comparative benchmark table for 5 models
-- Interactive accuracy charts (R², MAE, RMSE)
-- Parity plots (Actual vs Predicted)
-- Residual distribution analysis
-- Confusion matrix heatmap
-- 5-Fold cross-validation stability metrics
-
-### 3. 💡 Explainable AI (SHAP Analysis)
-- Global feature importance ranking
-- Feature correlation heatmap
-- Seasonal pattern decomposition
-- Extraction vs depth scatter analysis
-
-### 4. 🔮 Real-Time Scenario Predictor
-- District-specific auto-fill parameters
-- Interactive sliders for "What-If" scenarios
-- Instant ensemble prediction with SHAP breakdown
-- Recommended action plans based on criticality
-- 2018-2034 multi-year forecast engine
-- Climate scenario modeling (Normal/Drought/Surplus)
-
----
-
-## 🔬 Technical Methodology
-
-### Feature Engineering
-1. **Stage of Extraction (%)** = (Draft / Natural Recharge) × 100
-2. **Rainfall Deficit (%)** = ((Actual - Normal) / Normal) × 100
-3. **Multi-Year Trend Slope** = Linear regression slope of historical depths
-4. **Previous Year Depth** = Lagged target variable (temporal dependency)
-5. **Annual Rainfall (mm)** = Total precipitation in assessment year
-
-### Model Training Pipeline
-```python
-from ml_pipeline import GroundwaterMLPipeline
-
-# Initialize pipeline with automatic caching
-pipeline = GroundwaterMLPipeline(use_cache=True)
-
-# Train models (or load from cache)
-X_test, y_test, predictions = pipeline.train_models()
-
-# Make predictions
-result = pipeline.predict_instance(
-    stage_of_ext=115.5,
-    rain_def=-12.0,
-    trend_slope=0.45,
-    prev_depth=17.2,
-    annual_rain=1050
-)
-
-print(f"Predicted Depth: {result['predicted_depth_mbgl']} m bgl")
-print(f"Criticality: {result['criticality_status']}")
-```
-
-### Model Persistence
-Models are automatically cached after first training:
-- Cache location: `models/groundwater_models_cache.pkl`
-- Includes: All 5 trained models + metrics + SHAP explainer
-- Load time: **~2 seconds** (vs 30+ seconds training from scratch)
-
----
-
-## 📈 Use Cases
-
-### 1. Government & Policy Makers
-- Identify over-exploited districts requiring immediate intervention
-- Prioritize budget allocation for recharge infrastructure
-- Monitor compliance with groundwater extraction regulations
-
-### 2. Hydrogeologists & Researchers
-- Validate predictions against field observations
-- Understand feature importance through SHAP analysis
-- Publish peer-reviewed papers with transparent ML methodology
-
-### 3. Agricultural Planners
-- Forecast water availability for crop planning
-- Recommend drought-resistant crops for critical zones
-- Optimize irrigation scheduling
-
-### 4. Urban Planners
-- Site selection for recharge wells and percolation tanks
-- Building permit approvals in water-stressed areas
-- Mandatory rainwater harvesting enforcement zones
-
----
-
-## 📁 Project Structure
-
-```
-groundwater_miniproject/
-│
-├── app.py                      # Main Streamlit dashboard
-├── ml_pipeline.py              # ML training & prediction pipeline
-├── data_generator.py           # Synthetic dataset generation
-├── utils.py                    # Visualization & export utilities
-├── README.md                   # This file
-│
-├── data/
-│   └── groundwater_tn_dataset.csv   # 684-record dataset
-│
-├── models/
-│   └── groundwater_models_cache.pkl # Cached trained models
-│
-├── images/
-│   └── groundwater_architecture.png # System diagram
-│
-└── docs/
-    ├── 212224040044-Miniproject_ODD-26-27-w1-report.docx
-    ├── 212224040044-Miniproject_ODD-26-27-w1-presentation.pptx
-    └── IEEE_paper_draft.docx
-```
-
----
-
-## 🛠️ Advanced Features
-
-### Export Functionality
-- **CSV Export**: Bulk predictions for all districts
-- **PDF Reports**: Auto-generated prediction reports with SHAP attributions
-- **Clipboard Copy**: One-click report copying for stakeholders
-
-### Performance Optimizations
-- **@st.cache_resource**: Cache ML models across sessions
-- **@st.cache_data**: Cache static visualizations
-- **Lazy Loading**: Load SHAP explainer only when needed
-- **Model Persistence**: Pickle-based model caching
-
-### Error Handling
-- Input validation with range checks
-- Graceful fallback for missing data
-- Detailed logging for debugging
-- User-friendly error messages
-
----
-
-## 📚 References
-
-1. **Central Ground Water Board (CGWB)**, Ministry of Jal Shakti, Government of India  
-   [https://cgwb.gov.in](https://cgwb.gov.in)
-
-2. **India-WRIS** (Water Resources Information System)  
-   [https://indiawris.gov.in](https://indiawris.gov.in)
-
-3. **Lundberg, S. M., & Lee, S. I. (2017).** "A Unified Approach to Interpreting Model Predictions."  
-   *Advances in Neural Information Processing Systems*, 30.
-4. **Tamil Nadu Water Supply and Drainage Board**  
-   [https://www.twadboard.gov.in](https://www.twadboard.gov.in)
-
----
-
-## 👨💻 Author
-
-**BALAMURUGAN B**  
-Registration No: 212224040044  
-Department of Computer Science & Engineering  
-Saveetha Engineering College, Tamil Nadu, India
-
-**Project Type**: SCOFT 3rd Year Mini Project (Research Path)  
-**Academic Year**: 2026-2027 (Odd Semester)
-
----
-
-## 📧 Contact & Support
-
-For questions, suggestions, or collaboration:
-- **Email**: balamurugan.b.cse@saveetha.ac.in
-- **GitHub Issues**: [Report bugs or request features]
-
----
-
-## 📜 License
-
-This project is licensed under the **MIT License**.
-
-```
-MIT License
-
-Copyright (c) 2026 Balamurugan B, Saveetha Engineering College
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
----
-
-## 👥 Team Members (Team No: 286)
-
-- **Balamurugan P** — Register No: `212224040044` (Dept. of CSE)
-- **Sibhiraaj R** — Register No: `212224230268` (Dept. of AI & DS)
-- **Mentor / Guide**: **Dr. Anitha Julian, M.E., Ph.D.**, Professor, Dept. of CSE, Saveetha Engineering College
-
----
-
-## 🙏 Acknowledgments
-
-- **Saveetha Engineering College** - Department of Computer Science & Engineering
-- **CGWB Tamil Nadu** - For hydrogeological data standards
-- **Streamlit Community** - For excellent dashboard framework
-- **SHAP Library Authors** - For explainable AI tools
-
----
-
-## 🔄 Version History
-
-| Version | Date | Changes |
-|---------|------|---------|
-| **v2.0** | 2026-11-03 | Model persistence, advanced visualizations, export features |
-| v1.5 | 2026-10-10 | Multi-year forecasting, climate scenarios |
-| v1.0 | 2026-10-01 | Initial release with ensemble learning |
-
----
-
-**⭐ If this project helps your research or work, please consider citing it in your publications!**
-
-```bibtex
-@software{groundwater_prediction_2026,
-  author = {Balamurugan P and Sibhiraaj R},
-  title = {Groundwater Level Prediction \& Criticality Mapping System for Tamil Nadu},
-  year = {2026},
-  institution = {Saveetha Engineering College},
-  type = {Mini Project (Research Path)}
-}
-```
-
----
-
-*Built with ❤️ for sustainable groundwater management in Tamil Nadu*
+## Team Details
+
+- **Team No**: 286
+- **Members**:
+  - Balamurugan P (`212224040044`) — Dept. of Computer Science and Engineering
+  - Sibhiraaj R (`212224230268`) — Dept. of Artificial Intelligence and Data Science
+- **Supervisor**: Dr. Anitha Julian, M.E., Ph.D., Professor, Dept. of CSE, Saveetha Engineering College, Chennai
+
+## References
+
+1. Central Ground Water Board (CGWB), *Dynamic Groundwater Resources of India*, Ministry of Jal Shakti, Govt. of India, 2024.
+2. India-WRIS Portal, *Groundwater Level and Extraction Statistics*, Ministry of Jal Shakti, Govt. of India, 2025.
+3. S. Lundberg and S.-I. Lee, "A unified approach to interpreting model predictions," *Advances in Neural Information Processing Systems (NeurIPS)*, pp. 4765–4774, 2017.
+4. T. Chen and C. Guestrin, "XGBoost: A scalable tree boosting system," *Proc. ACM SIGKDD*, pp. 785–794, 2016.
+5. L. Breiman, "Random Forests," *Machine Learning*, vol. 45, no. 1, pp. 5–32, 2001.

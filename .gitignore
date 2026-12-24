@@ -7,3 +7,14 @@ venv/
 .env
 .DS_Store
 Thumbs.db
+
+# Internal document-generation helper scripts & logs
+build_full_ieee_paper.py
+format_lit_review_tables.py
+replace_images_in_docx.py
+update_ieee_doc.py
+update_pptx.py
+update_presentation.py
+update_report.py
+TASK_COMPLETION_REPORT.md
+TASK_COMPLETION_SUMMARY.md
